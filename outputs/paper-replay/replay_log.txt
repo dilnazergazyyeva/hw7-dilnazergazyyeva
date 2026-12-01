@@ -1,0 +1,82 @@
+Fixed policy: hit below 20, stick at 20/21.  alpha = 0.1  gamma = 1.0
+States: {'A': (18, 6, 0), 'B': (20, 6, 0), 'C': (17, 6, 1), 'D': (17, 6, 0), 'E': (21, 6, 0)}
+Policy: {'A': 'hit', 'B': 'stick', 'C': 'hit', 'D': 'hit', 'E': 'stick'}
+
+=== 1. MODEL-BASED LEARNING ===
+Counts n(s,a,s'), n(s,a), T = n(s,a,s')/n(s,a), R = mean reward
+  (A, hit, B): n=2  n(s,a)=3  T=2/3=0.666667  R=0.000000
+  (A, hit, END): n=1  n(s,a)=3  T=1/3=0.333333  R=-1.000000
+  (B, stick, END): n=2  n(s,a)=2  T=2/2=1.000000  R=0.000000
+  (C, hit, D): n=1  n(s,a)=1  T=1/1=1.000000  R=0.000000
+  (D, hit, E): n=1  n(s,a)=1  T=1/1=1.000000  R=0.000000
+  (E, stick, END): n=1  n(s,a)=1  T=1/1=1.000000  R=0.000000
+  V1: A=-0.333333  B=0.000000  C=0.000000  D=0.000000  E=0.000000
+  V2: A=-0.333333  B=0.000000  C=0.000000  D=0.000000  E=0.000000
+  missing (policy action never observed): none | affected by missing successor: none
+  other (state, action) pairs are unobserved: A-stick, B-hit, C-stick, D-stick, E-hit
+
+=== 2. DIRECT EVALUATION (every-visit Monte Carlo) ===
+  game 1 step 1: state A  return G = +1.000000
+  game 1 step 2: state B  return G = +1.000000
+  game 2 step 1: state A  return G = -1.000000
+  game 3 step 1: state C  return G = +0.000000
+  game 3 step 2: state D  return G = +0.000000
+  game 3 step 3: state E  return G = +0.000000
+  game 4 step 1: state A  return G = -1.000000
+  game 4 step 2: state B  return G = -1.000000
+  state: count, sum of returns, average
+  A: n=3  sum=-1.000000  avg=-0.333333
+  B: n=2  sum=+0.000000  avg=+0.000000
+  C: n=1  sum=+0.000000  avg=+0.000000
+  D: n=1  sum=+0.000000  avg=+0.000000
+  E: n=1  sum=+0.000000  avg=+0.000000
+
+=== 3. TD(0)  (V0 = 0, update after every transition, values kept across passes) ===
+ pass 1
+  g1.s1  V(A) old=+0.000000  r=+0  V(B)=+0.000000  target=+0.000000  new=+0.000000
+  g1.s2  V(B) old=+0.000000  r=+1  V(END)=+0.000000  target=+1.000000  new=+0.100000
+  g2.s1  V(A) old=+0.000000  r=-1  V(END)=+0.000000  target=-1.000000  new=-0.100000
+  g3.s1  V(C) old=+0.000000  r=+0  V(D)=+0.000000  target=+0.000000  new=+0.000000
+  g3.s2  V(D) old=+0.000000  r=+0  V(E)=+0.000000  target=+0.000000  new=+0.000000
+  g3.s3  V(E) old=+0.000000  r=+0  V(END)=+0.000000  target=+0.000000  new=+0.000000
+  g4.s1  V(A) old=-0.100000  r=+0  V(B)=+0.100000  target=+0.100000  new=-0.080000
+  g4.s2  V(B) old=+0.100000  r=-1  V(END)=+0.000000  target=-1.000000  new=-0.010000
+  after pass: A=-0.080000  B=-0.010000  C=+0.000000  D=+0.000000  E=+0.000000
+ pass 2
+  g1.s1  V(A) old=-0.080000  r=+0  V(B)=-0.010000  target=-0.010000  new=-0.073000
+  g1.s2  V(B) old=-0.010000  r=+1  V(END)=+0.000000  target=+1.000000  new=+0.091000
+  g2.s1  V(A) old=-0.073000  r=-1  V(END)=+0.000000  target=-1.000000  new=-0.165700
+  g3.s1  V(C) old=+0.000000  r=+0  V(D)=+0.000000  target=+0.000000  new=+0.000000
+  g3.s2  V(D) old=+0.000000  r=+0  V(E)=+0.000000  target=+0.000000  new=+0.000000
+  g3.s3  V(E) old=+0.000000  r=+0  V(END)=+0.000000  target=+0.000000  new=+0.000000
+  g4.s1  V(A) old=-0.165700  r=+0  V(B)=+0.091000  target=+0.091000  new=-0.140030
+  g4.s2  V(B) old=+0.091000  r=-1  V(END)=+0.000000  target=-1.000000  new=-0.018100
+  after pass: A=-0.140030  B=-0.018100  C=+0.000000  D=+0.000000  E=+0.000000
+
+=== 4. Q-LEARNING  (fresh zero table, max over BOTH actions) ===
+ pass 1
+  g1.s1  Q(A,hit) old=+0.000000  r=+0  maxQ(B)=+0.000000  target=+0.000000  new=+0.000000
+  g1.s2  Q(B,stick) old=+0.000000  r=+1  maxQ(END)=+0.000000  target=+1.000000  new=+0.100000
+  g2.s1  Q(A,hit) old=+0.000000  r=-1  maxQ(END)=+0.000000  target=-1.000000  new=-0.100000
+  g3.s1  Q(C,hit) old=+0.000000  r=+0  maxQ(D)=+0.000000  target=+0.000000  new=+0.000000
+  g3.s2  Q(D,hit) old=+0.000000  r=+0  maxQ(E)=+0.000000  target=+0.000000  new=+0.000000
+  g3.s3  Q(E,stick) old=+0.000000  r=+0  maxQ(END)=+0.000000  target=+0.000000  new=+0.000000
+  g4.s1  Q(A,hit) old=-0.100000  r=+0  maxQ(B)=+0.100000  target=+0.100000  new=-0.080000
+  g4.s2  Q(B,stick) old=+0.100000  r=-1  maxQ(END)=+0.000000  target=-1.000000  new=-0.010000
+ pass 2
+  g1.s1  Q(A,hit) old=-0.080000  r=+0  maxQ(B)=+0.000000  target=+0.000000  new=-0.072000
+  g1.s2  Q(B,stick) old=-0.010000  r=+1  maxQ(END)=+0.000000  target=+1.000000  new=+0.091000
+  g2.s1  Q(A,hit) old=-0.072000  r=-1  maxQ(END)=+0.000000  target=-1.000000  new=-0.164800
+  g3.s1  Q(C,hit) old=+0.000000  r=+0  maxQ(D)=+0.000000  target=+0.000000  new=+0.000000
+  g3.s2  Q(D,hit) old=+0.000000  r=+0  maxQ(E)=+0.000000  target=+0.000000  new=+0.000000
+  g3.s3  Q(E,stick) old=+0.000000  r=+0  maxQ(END)=+0.000000  target=+0.000000  new=+0.000000
+  g4.s1  Q(A,hit) old=-0.164800  r=+0  maxQ(B)=+0.091000  target=+0.091000  new=-0.139220
+  g4.s2  Q(B,stick) old=+0.091000  r=-1  maxQ(END)=+0.000000  target=-1.000000  new=-0.018100
+ final Q-table and greedy action
+  A: Q(stick)=+0.000000 [n=0]  Q(hit)=-0.139220 [n=6]  greedy: stick
+  B: Q(stick)=-0.018100 [n=4]  Q(hit)=+0.000000 [n=0]  greedy: hit
+  C: Q(stick)=+0.000000 [n=0]  Q(hit)=+0.000000 [n=2]  greedy: tie (stick = hit)
+  D: Q(stick)=+0.000000 [n=0]  Q(hit)=+0.000000 [n=2]  greedy: tie (stick = hit)
+  E: Q(stick)=+0.000000 [n=2]  Q(hit)=+0.000000 [n=0]  greedy: tie (stick = hit)
+
+=== PAPER vs PROGRAM: 93 compared values, 0 differences, 0 program values without a paper entry ===
